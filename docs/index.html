@@ -11,8 +11,8 @@
 <meta name="theme-color" content="#f3f6f8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#10171c" media="(prefers-color-scheme: dark)">
 <style>
-:root{color-scheme:light dark;--bg:#f3f6f8;--card:#fff;--ink:#191919;--mut:#5d666c;--line:#dfe5e9;--s1:#257de0;--ref:#8b959b}
-@media(prefers-color-scheme:dark){:root{--bg:#10171c;--card:#191919;--ink:#efefef;--mut:#a0a7ab;--line:#333a3e;--s1:#338ced;--ref:#7d868b}}
+:root{color-scheme:light dark;--bg:#f3f6f8;--card:#fff;--ink:#191919;--mut:#5d666c;--line:#dfe5e9;--s1:#257de0;--s2:#f47230;--ref:#8b959b}
+@media(prefers-color-scheme:dark){:root{--bg:#10171c;--card:#191919;--ink:#efefef;--mut:#a0a7ab;--line:#333a3e;--s1:#338ced;--s2:#e76624;--ref:#7d868b}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
 main{max-width:760px;margin:auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom))}
@@ -32,10 +32,11 @@ svg{display:block;width:100%;height:260px;touch-action:pan-y;outline-offset:4px}
 svg text{fill:var(--mut);font-size:12px}
 .key{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-top:8px}
 .key i{display:inline-block;width:18px;height:0;border-top:2px solid var(--s1);vertical-align:middle;margin-right:6px}
-.key .r{border-color:var(--ref)}.key .f{border-top-style:dashed}
+.key .r{border-color:var(--ref)}.key .f{border-top-style:dashed}.key .o{border-color:var(--s2)}.key .t{border-color:var(--ref);opacity:.45;border-top-width:1px}.key .g{border-color:var(--ink)}
+[hidden]{display:none!important}
 summary{min-height:32px;cursor:pointer}
 table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
-td,th{text-align:right;padding:6px 0;border-bottom:1px solid var(--line)}td:first-child,th:first-child{text-align:left}
+td,th{text-align:right;padding:6px 0;border-bottom:1px solid var(--line)}td:first-child,th:first-child{text-align:left}caption{text-align:left;color:var(--mut);padding:4px 0}
 a{color:var(--s1);display:inline-block;padding:8px 16px 8px 0}
 </style>
 </head>
@@ -53,12 +54,15 @@ a{color:var(--s1);display:inline-block;padding:8px 16px 8px 0}
 <option value="water_in">Vand, der løber ind</option>
 <option value="water_net">Vand, netto (ind minus ud)</option>
 <option value="sal">Saltholdighed i det indløbende vand</option></select></label>
-<div class="row"><div class="seg" id="freq" role="group" aria-label="Opløsning"><button data-v="d">Døgn</button><button data-v="m">Måned</button></div>
+<div class="row"><div class="seg" id="freq" role="group" aria-label="Opløsning"><button data-v="d">Døgn</button><button data-v="m">Måned</button><button data-v="y">År mod år</button></div>
 <div class="seg" id="rng" role="group" aria-label="Periode"><button data-v="90">3 mdr.</button><button data-v="365">1 år</button><button data-v="1826">5 år</button><button data-v="0">Alt</button></div></div>
+<label id="yl" hidden>Fremhæv år<select id="yr"></select></label>
 <div id="body" hidden>
 <section class="card"><div class="mut" id="when"></div><div id="big"></div><p class="mut" id="cmp"></p></section>
 <section class="card"><div id="read" aria-live="polite"></div><svg id="ch" tabindex="0" role="img"></svg>
-<div class="key"><span><i></i><span id="kn"></span></span><span id="kf"><i class="f"></i>Prognose</span><span><i class="r"></i>Normal for måneden</span></div></section>
+<div class="key" id="ky" hidden><span><i></i><span id="k1"></span></span><span id="k2w"><i class="o"></i><span id="k2"></span></span><span><i class="g"></i><span id="k3"></span></span><span><i class="t"></i>Øvrige år</span></div>
+<p class="mut" id="yn" hidden></p>
+<div class="key" id="kd"><span><i></i><span id="kn"></span></span><span id="kf"><i class="f"></i>Prognose</span><span><i class="r"></i>Normal for måneden</span></div></section>
 <details class="card"><summary>Tabel og download</summary><div><a id="dd" download>Døgndata (CSV)</a><a id="dm" download>Månedsdata (CSV)</a></div><table id="tab"></table></details>
 </div>
 <section class="card" id="empty" hidden></section>
@@ -83,7 +87,7 @@ async function load(s){
   const r=await fetch(`data/${s}.csv`,{cache:"no-cache"});
   if(r.status==404)return null;if(!r.ok)throw Error(r.status);
   const L=(await r.text()).trim().split(/\r?\n/),h=L[0].split(","),ix=k=>h.indexOf(k);
-  const D=L.slice(1).map(l=>{const c=l.split(",");return{t:Date.parse(c[0]),salt_in:+c[ix("salt_in")],salt_net:+c[ix("salt_net")],water_in:+c[ix("water_in")],water_net:+c[ix("water_net")],f:c[ix("kind")]=="prognose"}});
+  const D=L.slice(1).map(l=>{const c=l.split(",");return{t:Date.parse(c[0]),salt_in:+c[ix("salt_in")],salt_net:+c[ix("salt_net")],water_in:+c[ix("water_in")],water_net:+c[ix("water_net")],f:c[ix("kind")]=="prognose",a:c[ix("kind")]!="reanalyse"}});
   const G=new Map;
   for(const d of D)if(!d.f){const x=new Date(d.t),k=Date.UTC(x.getUTCFullYear(),x.getUTCMonth());let g=G.get(k);if(!g)G.set(k,g={t:k,n:0,salt_in:0,salt_net:0,water_in:0,water_net:0});g.n++;for(const q of["salt_in","salt_net","water_in","water_net"])g[q]+=d[q]}
   const mo=[];for(const g of G.values()){const x=new Date(g.t);if(g.n==new Date(Date.UTC(x.getUTCFullYear(),x.getUTCMonth()+1,0)).getUTCDate()){for(const q of["salt_in","salt_net","water_in","water_net"])g[q]/=g.n;mo.push(g)}}
@@ -95,15 +99,21 @@ async function load(s){
 const normal=(o,t)=>o.nor[st.mea][new Date(t).getUTCMonth()];
 async function draw(){
   try{localStorage.saltvagt=JSON.stringify(st)}catch(e){}
-  $("sec").value=st.sec;$("mea").value=st.mea;
+  const yv=st.freq=="y";
+  // Salinity cannot be added up over a year
+  if(yv&&st.mea=="sal")st.mea="salt_in";
+  $("mea").querySelector("[value=sal]").disabled=yv;
+  $("sec").value=st.sec;$("mea").value=st.mea;$("rng").hidden=yv;$("yl").hidden=!yv;$("ky").hidden=!yv;$("yn").hidden=true;$("kd").hidden=yv;
   // Three single months make no line, so the shortest monthly range is one year
   if(st.freq=="m"&&st.rng=="90")st.rng="365";
   for(const k of["freq","rng"])for(const b of $(k).children){b.setAttribute("aria-pressed",b.dataset.v==st[k]);b.disabled=k=="rng"&&st.freq=="m"&&b.dataset.v=="90"}
   const want=st.sec;let o,err;try{o=await load(want)}catch(e){err=1}
   if(want!=st.sec)return;
-  const S=o&&o[st.freq].filter(d=>d[st.mea]!=null);
+  const S=o&&o[yv?"d":st.freq].filter(d=>d[st.mea]!=null);
   $("body").hidden=!(S&&S.length);$("empty").hidden=!!(S&&S.length);
   if(!S||!S.length){$("empty").textContent=err?"Data kunne ikke hentes. Tjek forbindelsen, og åbn appen igen.":"Der er ingen data endnu. De kommer, når opdateringen har kørt første gang.";return}
+  $("dd").href=`data/${st.sec}.csv`;$("dm").href=`data/${st.sec}_maaned.csv`;
+  if(yv)return years(o);
   const last=S.filter(d=>!d.f).pop()||S[S.length-1],[nm,un]=M[st.mea],mon=st.freq=="m";
   $("when").textContent=nm+", "+ds(last.t,mon);
   $("big").textContent=f1(last[st.mea])+" ";const u=document.createElement("small");u.textContent=un;$("big").append(u);
@@ -111,7 +121,6 @@ async function draw(){
   $("kn").textContent=nm;
   const V=S.filter(d=>st.rng=="0"||d.t>=last.t-st.rng*DAY);$("kf").hidden=!V.some(d=>d.f);
   view={V,o,un,mon};chart();
-  $("dd").href=`data/${st.sec}.csv`;$("dm").href=`data/${st.sec}_maaned.csv`;
   const T=$("tab");T.replaceChildren();const tr=(c,h)=>{const r=T.insertRow();for(const x of c){const e=document.createElement(h?"th":"td");e.textContent=x;r.append(e)}};
   tr([mon?"Måned":"Dato",un,"Normal"],1);V.slice(-31).reverse().forEach(d=>tr([ds(d.t,mon)+(d.f?" (prognose)":""),f1(d[st.mea]),f1(normal(o,d.t))]));
 }
@@ -132,15 +141,71 @@ function chart(){
   $("ch").innerHTML=s;$("ch").setAttribute("aria-label",`${M[q][0]} i ${un}, ${ds(t0,mon)} til ${ds(t1,mon)}. Brug piletaster for at læse værdier.`);
   Object.assign(view,{x,y,t0,t1,L,R,W,i:null});$("read").textContent="Træk hen over grafen for at se værdier.";
 }
+// Accumulated curves, one per calendar year, on a shared January to December axis
+const REF=Date.UTC(2000,0,1),slot=t=>{const x=new Date(t);return Math.round((Date.UTC(2000,x.getUTCMonth(),x.getUTCDate())-REF)/DAY)};
+const dm=i=>new Date(REF+i*DAY).toLocaleDateString("da-DK",{day:"numeric",month:"long",timeZone:"UTC"});
+function curves(o,q){
+  const k=q.startsWith("salt")?1e-3:1,Y=new Map;
+  for(const d of o.d){if(d.f)continue;const y=new Date(d.t).getUTCFullYear(),i=slot(d.t);let c=Y.get(y);
+    if(!c){if(i)continue;Y.set(y,c={y,v:[],sum:0,cut:null})}
+    // 29 February is carried forward in ordinary years
+    while(c.v.length<i)c.v.push(c.sum);
+    if(d.a&&c.cut==null)c.cut=i;
+    c.v[i]=c.sum+=d[q]*k}
+  return[...Y.values()];
+}
+function years(o){
+  const q=st.mea,C=curves(o,q),un=q.startsWith("salt")?"mia. ton":"km³",now=C[C.length-1],full=C.filter(c=>c.v.length==366),old=full.filter(c=>c.y<2023),base=old.length>=10?old:full;
+  const mean=base.length?Array.from({length:366},(_,i)=>base.reduce((a,c)=>a+c.v[i],0)/base.length):null;
+  const sel=C.find(c=>c.y==st.yr)||now,n=sel.v.length-1,nm=M[q][0].toLowerCase();
+  $("yr").replaceChildren(...C.slice().reverse().map(c=>new Option(c.y+(c==now&&n<365?" (til nu)":""),c.y)));$("yr").value=sel.y;
+  $("when").textContent=`Akkumuleret ${nm}, 1. januar til ${dm(n)} ${sel.y}`;
+  $("big").textContent=f1(sel.v[n])+" ";const u=document.createElement("small");u.textContent=un;$("big").append(u);
+  const P=C.filter(c=>c.v.length>n),rank=P.filter(c=>c.v[n]>sel.v[n]).length+1;
+  $("cmp").textContent=(mean?`Gennemsnit til samme dato: ${f1(mean[n])} ${un}. `:"")+`Nr. ${rank} af ${P.length} år, regnet fra højeste.`;
+  $("k1").textContent=sel.y;$("k2w").hidden=sel==now;$("k2").textContent=now.y+" til nu";$("k3").textContent=base.length?`Gennemsnit ${base[0].y}–${base[base.length-1].y}`:"";
+  const cut=[sel,now].find(c=>c.cut!=null);
+  if(cut){$("yn").hidden=false;$("yn").textContent=`Stiplet fra ${dm(cut.cut)} ${cut.y}: det løbende datasæt, som viser mindre udsving end historikken. Den del er ikke helt sammenlignelig med de andre år.`}
+  view={yv:1,C,sel,now,mean,un};ychart();
+  const T=$("tab");T.replaceChildren();const tr=(c,h)=>{const r=T.insertRow();for(const x of c){const e=document.createElement(h?"th":"td");e.textContent=x;r.append(e)}};
+  tr(["År",n<365?"Til "+dm(n):"Hele året",...(n<365?["Hele året"]:[])],1);
+  for(const c of C.slice().reverse())tr([c.y,f1(c.v[n]),...(n<365?[c.v.length==366?f1(c.v[365]):"–"]:[])]);
+  $("tab").createCaption().textContent=`Akkumuleret ${nm}, ${un}`;
+}
+function ychart(){
+  const{C,sel,now,mean,un}=view,W=$("ch").clientWidth||340,H=260,L=44,R=8,T=10,B=24;
+  let lo=0,hi=0;for(const c of C){const[a,b]=minmax(c.v);lo=Math.min(lo,a);hi=Math.max(hi,b)}if(hi==lo)hi++;
+  const raw=(hi-lo)/6,p=10**Math.floor(Math.log10(raw)),step=[1,2,2.5,5,10].find(k=>k*p>=raw)*p;lo=Math.floor(lo/step)*step;hi=Math.ceil(hi/step)*step;
+  const x=i=>L+i/365*(W-L-R),y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
+  let s="";for(let j=0;j<=Math.round((hi-lo)/step);j++){const v=lo+j*step,z=Math.abs(v)<step/1e3;s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--${z&&lo<0?"ref":"line"})"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${f1(z?0:v)}</text>`}
+  for(const m of[0,2,4,6,8,10]){const i=slot(Date.UTC(2000,m,1));s+=`<text x="${x(i)}" y="${H-6}">${new Date(REF+i*DAY).toLocaleDateString("da-DK",{month:"short",timeZone:"UTC"})}</text>`}
+  const line=(v,a,b,c,w,e="")=>{let d="";for(let i=a;i<=b;i++)d+=(i>a?"L":"M")+x(i).toFixed(1)+" "+y(v[i]).toFixed(1);return`<path d="${d}" fill="none" stroke="var(--${c})" stroke-width="${w}" stroke-linejoin="round" ${e}/>`};
+  const main=(c,k)=>{const e=c.v.length-1,m=c.cut??e;return line(c.v,0,m,k,2.5)+(m<e?line(c.v,m,e,k,2.5,'stroke-dasharray="4 3"'):"")};
+  for(const c of C)if(c!=sel&&c!=now)s+=line(c.v,0,c.v.length-1,"ref",1,'opacity=".45"');
+  if(mean)s+=line(mean,0,365,"ink",1.5);
+  if(now!=sel)s+=main(now,"s2");s+=main(sel,"s1");
+  s+=`<g id="cx" visibility="hidden"><line y1="${T}" y2="${H-B}" stroke="var(--mut)"/><circle r="5" fill="var(--s1)" stroke="var(--card)" stroke-width="2"/></g>`;
+  $("ch").innerHTML=s;$("ch").setAttribute("aria-label",`Akkumuleret ${M[st.mea][0].toLowerCase()} i ${un} for hvert år, med ${sel.y} fremhævet. Brug piletaster for at læse værdier.`);
+  Object.assign(view,{x,y,L,R,W,H,T,hi,lo,B,i:null});$("read").textContent="Træk hen over grafen for at se værdier og årstal.";
+}
+function ypick(i,py){
+  const{C,sel,now,mean,un,x,y}=view;i=Math.max(0,Math.min(365,i));view.i=i;const g=$("cx"),v=sel.v[i];g.setAttribute("visibility","visible");
+  g.children[0].setAttribute("x1",x(i));g.children[0].setAttribute("x2",x(i));g.children[1].setAttribute("visibility",v==null?"hidden":"inherit");if(v!=null){g.children[1].setAttribute("cx",x(i));g.children[1].setAttribute("cy",y(v))}
+  const b=document.createElement("b"),t=[dm(i)];b.textContent=`${sel.y}: ${f1(v)} ${un}`;
+  if(now!=sel&&now.v[i]!=null)t.push(`${now.y}: ${f1(now.v[i])}`);if(mean)t.push("gennemsnit "+f1(mean[i]));
+  // Name the curve nearest to the finger, since the grey ones have no labels
+  if(py!=null){const c=C.filter(c=>c!=sel&&c!=now&&c.v[i]!=null).sort((a,b)=>Math.abs(y(a.v[i])-py)-Math.abs(y(b.v[i])-py))[0];if(c&&Math.abs(y(c.v[i])-py)<25)t.push(`nærmeste kurve ${c.y}: ${f1(c.v[i])}`)}
+  $("read").replaceChildren(b,document.createElement("br"),t.join(", "));
+}
 function minmax(a){let l=Infinity,h=-Infinity;for(const v of a){if(v<l)l=v;if(v>h)h=v}return a.length?[l,h]:[]}
 function pick(i){const{V,x,y,un,mon,o}=view;i=Math.max(0,Math.min(V.length-1,i));view.i=i;const d=V[i],g=$("cx");g.setAttribute("visibility","visible");g.children[0].setAttribute("x1",x(d.t));g.children[0].setAttribute("x2",x(d.t));g.children[1].setAttribute("cx",x(d.t));g.children[1].setAttribute("cy",y(d[st.mea]));
   const b=document.createElement("b");b.textContent=f1(d[st.mea])+" "+un;$("read").replaceChildren(b,document.createElement("br"),ds(d.t,mon)+(d.f?" (prognose)":"")+", normal "+f1(normal(o,d.t)))}
 $("ch").addEventListener("pointermove",hit);$("ch").addEventListener("pointerdown",hit);
-function hit(e){const{V,L,R,W,t0,t1}=view,t=t0+(e.clientX-$("ch").getBoundingClientRect().left-L)/(W-L-R)*(t1-t0);let a=0,b=V.length-1;while(b-a>1){const m=a+b>>1;V[m].t<t?a=m:b=m}pick(t-V[a].t<V[b].t-t?a:b)}
-$("ch").addEventListener("keydown",e=>{const k={ArrowLeft:-1,ArrowRight:1}[e.key];if(k){e.preventDefault();pick((view.i??view.V.length-1)+k)}});
-$("sec").onchange=e=>{st.sec=e.target.value;draw()};$("mea").onchange=e=>{st.mea=e.target.value;draw()};
+function hit(e){if(view.yv){const b=$("ch").getBoundingClientRect();return ypick(Math.round((e.clientX-b.left-view.L)/(view.W-view.L-view.R)*365),e.clientY-b.top)}const{V,L,R,W,t0,t1}=view,t=t0+(e.clientX-$("ch").getBoundingClientRect().left-L)/(W-L-R)*(t1-t0);let a=0,b=V.length-1;while(b-a>1){const m=a+b>>1;V[m].t<t?a=m:b=m}pick(t-V[a].t<V[b].t-t?a:b)}
+$("ch").addEventListener("keydown",e=>{const k={ArrowLeft:-1,ArrowRight:1}[e.key];if(k){e.preventDefault();if(view.yv)return ypick((view.i??view.sel.v.length-1)+k);pick((view.i??view.V.length-1)+k)}});
+$("sec").onchange=e=>{st.sec=e.target.value;draw()};$("yr").onchange=e=>{st.yr=e.target.value;draw()};$("mea").onchange=e=>{st.mea=e.target.value;draw()};
 for(const k of["freq","rng"])$(k).onclick=e=>{if(e.target.dataset.v){st[k]=e.target.dataset.v;draw()}};
-addEventListener("resize",()=>view&&chart());
+addEventListener("resize",()=>view&&(view.yv?ychart():chart()));
 fetch("data/meta.json",{cache:"no-cache"}).then(r=>r.json()).then(m=>{const o=m.overlap?.kattegat;$("src").textContent="Opdateret "+new Date(m.updated).toLocaleString("da-DK",{dateStyle:"medium",timeStyle:"short"})+"."+(o?` Hvor de to datasæt overlapper (${o.days} døgn ved Skagen), viser det løbende ${f1(o.salt_in_ratio*100)} % af genberegningens indstrømning, og korrelationen er ${f1(o.correlation)}.`:"")}).catch(()=>{});
 if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 draw();
